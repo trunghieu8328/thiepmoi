@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hye_Viết Thiệp - Tự Động Tạo Thiệp Mời Kỷ Yếu Online</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Anton&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <!-- html2canvas for exporting card to PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Tone.js for procedural background piano music (no external MP3 dependencies) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- QRCode.js for generating instant QR codes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Hiệu ứng chuyển động phong cách Canva */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1.5deg); }
+        }
+        @keyframes fallParticle {
+            0% { transform: translateY(-10%) translateX(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.9; }
+            85% { opacity: 0.9; }
+            100% { transform: translateY(115%) translateX(25px) rotate(360deg); opacity: 0; }
+        }
+        @keyframes shimmerSweep {
+            0% { transform: translateX(-150%) skewX(-20deg); }
+            100% { transform: translateX(250%) skewX(-20deg); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.08); opacity: 0.85; }
+        }
+        @keyframes spinDisk {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Hiệu ứng Mở Thiệp (Rèm cửa sổ, Lật trang sách 3D, Rút phong bì, Mở nhẹ) */
+        .opening-perspective {
+            perspective: 1600px;
+        }
+        @keyframes curtainLeftOpen {
+            0% { transform: translateX(0%) scaleX(1); opacity: 1; }
+            100% { transform: translateX(-102%) scaleX(0.85); opacity: 0; }
+        }
+        @keyframes curtainRightOpen {
+            0% { transform: translateX(0%) scaleX(1); opacity: 1; }
+            100% { transform: translateX(102%) scaleX(0.85); opacity: 0; }
+        }
+        @keyframes bookPageFlip {
+            0% {
+                transform: rotateY(-105deg) scale(0.92);
+                transform-origin: left center;
+                opacity: 0;
+                filter: brightness(0.75);
+            }
+            60% {
+                opacity: 1;
+            }
+            100% {
+                transform: rotateY(0deg) scale(1);
+                transform-origin: left center;
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+        @keyframes envelopeSlideUp {
+            0% {
+                transform: translateY(85px) scale(0.86);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+        @keyframes gentleReveal {
+            0% {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+                filter: blur(6px);
+            }
+            100% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+        .anim-curtain-left {
+            animation: curtainLeftOpen 1.45s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+        }
+        .anim-curtain-right {
+            animation: curtainRightOpen 1.45s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+        }
+        .anim-book-flip {
+            animation: bookPageFlip 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            backface-visibility: hidden;
+        }
+        .anim-envelope-rise {
+            animation: envelopeSlideUp 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .anim-gentle-reveal {
+            animation: gentleReveal 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-float-slow { animation: floatSlow 4.5s ease-in-out infinite; }
+        .animate-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+            animation: shimmerSweep 3.8s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 25;
+        }
+        .animate-disk { animation: spinDisk 6s linear infinite; }
+        .particle {
+            position: absolute;
+            top: -20px;
+            pointer-events: none;
+            z-index: 20;
+            animation: fallParticle linear infinite;
+        }
+        /* Hiệu ứng chữ cắt dán scrapbook & bóng bạc */
+        .ransom-letter {
+            display: inline-block;
+            padding: 1px 5px;
+            margin: 0 1px;
+            box-shadow: 1px 2px 3px rgba(0,0,0,0.22);
+            line-height: 1.05;
+        }
+        .foil-silver-text {
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 45%, #64748b 55%, #f8fafc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(15, 23, 42, 0.45));
+        }
+        .torn-paper-edge {
+            box-shadow: 0 12px 28px rgba(0,0,0,0.45), inset 0 0 18px rgba(180,165,140,0.35);
+            border-radius: 4px 12px 6px 10px / 10px 5px 12px 6px;
+        }
+        .lace-pattern {
+            background-image: radial-gradient(circle at 10px 10px, rgba(255,255,255,0.85) 2px, transparent 2.5px),
+                              radial-gradient(circle at 20px 20px, rgba(244,114,182,0.18) 3px, transparent 3.5px);
+            background-size: 24px 24px;
+        }
+        /* Vùng tương tác kéo thả & chỉnh kích thước trực tiếp trên thiệp */
+        .draggable-layer {
+            cursor: grab;
+            touch-action: none;
+            transition: outline 0.15s ease, box-shadow 0.15s ease;
+        }
+        .draggable-layer:hover {
+            outline: 1.5px dashed rgba(244, 63, 94, 0.55);
+            outline-offset: 2px;
+        }
+        .draggable-layer.is-selected {
+            outline: 2px solid #e11d48;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.14);
+        }
+        .draggable-layer:active {
+            cursor: grabbing;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'Playfair Display', 'serif'],
+                        script: ['Dancing Script', 'cursive'],
+                        calligraphy: ['Alex Brush', 'cursive'],
+                        display: ['Montserrat', 'sans-serif'],
+                        impact: ['Anton', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODAL CHIA SẺ LINK & MÃ QR CODE -->
+    <div id="share-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 my-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                        <i data-lucide="link" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Link Thiệp Mời Động & Mã QR</h3>
+                        <p class="text-xs text-slate-500">Gửi link hoặc mã QR để bạn bè mở thiệp & nghe nhạc</p>
+                    </div>
+                </div>
+                <button onclick="closeShareModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+                <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Đường dẫn thiệp của bạn</label>
+                <div class="flex gap-2">
+                    <input type="text" id="generated-share-url" readonly class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none">
+                    <button onclick="copyShareUrl()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shrink-0 transition flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        Chép
+                    </button>
+                </div>
+                <p id="image-link-note" class="text-[11px] text-amber-600 hidden flex items-start gap-1.5 pt-1">
+                    <i data-lucide="info" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>
+                    <span>Ảnh tải từ máy đã được nén tự động để nhúng trực tiếp vào đường dẫn.</span>
+                </p>
+            </div>
+
+            <!-- Khu vực hiển thị Mã QR Code quét mở thiệp -->
+            <div class="bg-gradient-to-b from-rose-50/60 to-slate-50 p-4 rounded-2xl border border-rose-100 flex flex-col items-center text-center space-y-2.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1.5">
+                    <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                    Quét Mã QR Để Mở Thiệp Nhanh
+                </span>
+                <div id="qr-code-box" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-center min-h-[168px] min-w-[168px]"></div>
+                <p id="qr-fallback-note" class="text-[11px] text-slate-500 hidden">
+                    Link chứa ảnh tải lên hơi dài nên mã QR được rút gọn về link gốc. Hãy dùng nút <b>Chép</b> ở trên để gửi trọn vẹn ảnh cá nhân nhé!
+                </p>
+                <button onclick="downloadQRCode()" class="px-3.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    Tải Ảnh Mã QR
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-1">
+                <button onclick="previewAsGuest()" class="flex-1 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    Xem Thử Như Khách Mời
+                </button>
+                <button onclick="closeShareModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHẾ ĐỘ XEM THIỆP CỦA KHÁCH MỜI (Khi mở từ link chia sẻ) -->
+    <div id="guest-viewer-overlay" class="fixed inset-0 z-40 bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 hidden flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <!-- Màn hình phong bì chờ mở -->
+        <div id="envelope-gate" class="max-w-sm w-full bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 text-center text-white shadow-2xl space-y-6 my-auto">
+            <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 mx-auto flex items-center justify-center shadow-lg shadow-rose-500/30 animate-bounce">
+                <i data-lucide="mail-open" class="w-10 h-10 text-white"></i>
+            </div>
+            <div class="space-y-2">
+                <p class="text-xs uppercase tracking-[0.25em] text-rose-300 font-semibold">Thiệp Mời Kỷ Yếu Điện Tử</p>
+                <h2 class="font-serif text-2xl font-bold">Lời Mời Từ <span id="gate-host-name" class="text-amber-300">Nhật Tảo</span></h2>
+                <p class="text-sm text-slate-300">Trân trọng gửi đến: <span id="gate-guest-name" class="font-semibold text-white">Bạn thân mến</span></p>
+            </div>
+            <button onclick="openSharedInvitation()" class="w-full py-3.5 px-6 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-semibold rounded-2xl shadow-xl shadow-rose-500/30 transition transform hover:scale-[1.02] flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                Mở Thiệp & Phát Nhạc
+            </button>
+        </div>
+
+        <!-- Khung hiển thị thiệp động toàn màn hình sau khi mở phong bì -->
+        <div id="guest-card-stage" class="hidden w-full max-w-md flex flex-col items-center my-auto py-4">
+            <div class="w-full flex items-center justify-between mb-3 px-1">
+                <button onclick="switchToEditorMode()" class="text-xs text-white/80 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full backdrop-blur transition flex items-center gap-1.5">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                    Tự tạo thiệp của bạn
+                </button>
+                <button onclick="toggleMusic()" id="guest-music-btn" class="text-xs text-white bg-rose-500/80 hover:bg-rose-500 px-3.5 py-1.5 rounded-full backdrop-blur transition flex items-center gap-1.5 shadow">
+                    <i data-lucide="disc-3" class="w-3.5 h-3.5 animate-disk" id="guest-disk-icon"></i>
+                    <span id="guest-music-label">Đang phát nhạc</span>
+                </button>
+            </div>
+
+            <div id="guest-card-mount" class="w-full flex justify-center opening-perspective"></div>
+
+            <div class="mt-4 flex items-center gap-3">
+                <button onclick="downloadCard('guest-card-mount')" class="px-4 py-2 bg-white text-slate-900 hover:bg-slate-100 text-xs font-semibold rounded-xl shadow transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    Lưu Thiệp Về Máy
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-pink-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-slate-900 via-rose-800 to-pink-600 bg-clip-text text-transparent">
+                        Hye_Viết Thiệp
+                    </h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Tạo thiệp mời kỷ yếu động & nhạc nền online</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="resetDefaultData()" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition flex items-center gap-1.5" title="Khôi phục mẫu mặc định">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Làm mới</span>
+                </button>
+                <button onclick="createShareableLink()" class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 rounded-xl shadow-md shadow-rose-500/25 transition flex items-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Tạo Link Gửi Bạn Bè</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Cột Trái: Bảng Điều Khiển Tùy Chỉnh (5 cols) -->
+            <div class="lg:col-span-5 space-y-5">
+                
+                <!-- 1. Chọn Mẫu Thiệp -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="layout-template" class="w-4 h-4 text-rose-500"></i>
+                            1. Chọn Phong Cách Thiết Kế
+                        </h2>
+                        <span class="text-xs text-rose-600 font-medium bg-rose-50 px-2 py-0.5 rounded-full">6 Mẫu Trend</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5" id="template-selector"></div>
+                </section>
+
+                <!-- 2. Hiệu Ứng Động & Âm Nhạc -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="wand-sparkles" class="w-4 h-4 text-rose-500"></i>
+                            2. Hiệu Ứng Động & Nhạc Nền
+                        </h2>
+                        <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Canva Motion</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-2">Hiệu ứng chuyển động trên thiệp</label>
+                        <div class="grid grid-cols-2 gap-2" id="motion-selector"></div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-medium text-slate-600">Hiệu ứng khi bạn bè mở thiệp</label>
+                            <button onclick="replayOpeningAnimation()" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg flex items-center gap-1 transition">
+                                <i data-lucide="play" class="w-3 h-3"></i>
+                                Chạy thử hiệu ứng
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2" id="opening-selector"></div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-slate-600">Nhạc thực tế phát khi mở thiệp</label>
+                            <button onclick="toggleMusic()" id="editor-music-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5" id="editor-music-icon"></i>
+                                <span id="editor-music-text">Nghe thử nhạc</span>
+                            </button>
+                        </div>
+                        <select id="music-selector" onchange="changeMusicTrack(this.value)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                            <option value="co-hen-voi-thanh-xuan">🌸 1. Có hẹn với thanh xuân</option>
+                            <option value="xin-loi-va-cam-on">💌 2. Xin lỗi và cảm ơn</option>
+                            <option value="cam-on-nguoi-da-thuc-cung-toi">🌙 3. Cảm ơn người đã thức cùng tôi</option>
+                            <option value="o-trong-khu-rung">🌲 4. Ở trong khu rừng</option>
+                            <option value="mot-thoi">✨ 5. Một thời</option>
+                            <option value="custom-audio" id="custom-audio-option" class="hidden">🎧 Bài hát MP3 của bạn</option>
+                            <option value="none">🔇 Không dùng nhạc nền</option>
+                        </select>
+
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80">
+                            <label for="audio-upload" class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-rose-600 transition">
+                                <i data-lucide="upload-cloud" class="w-4 h-4 text-rose-500"></i>
+                                <span id="uploaded-audio-name">Tải nhạc MP3 từ thiết bị...</span>
+                            </label>
+                            <input type="file" id="audio-upload" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
+                            <span class="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">Audio Thực Tế</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Tải Ảnh Kỷ Yếu & Ảnh Hồi Nhỏ -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                        <i data-lucide="image" class="w-4 h-4 text-rose-500"></i>
+                        3. Tải Ảnh Nhân Vật & Căn Chỉnh
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label for="photo-upload" class="cursor-pointer flex flex-col items-center justify-center p-3.5 border-2 border-dashed border-slate-300 rounded-xl hover:border-rose-400 hover:bg-rose-50/40 transition group text-center">
+                            <i data-lucide="graduation-cap" class="w-5 h-5 text-rose-500 mb-1"></i>
+                            <span class="text-xs font-bold text-slate-700 group-hover:text-rose-600">1. Ảnh Tốt Nghiệp Chính</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">Nhấn để chọn ảnh</span>
+                            <input type="file" id="photo-upload" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'main')">
+                        </label>
+
+                        <label for="child-photo-upload" class="cursor-pointer flex flex-col items-center justify-center p-3.5 border-2 border-dashed border-slate-300 rounded-xl hover:border-indigo-400 hover:bg-indigo-50/40 transition group text-center">
+                            <i data-lucide="baby" class="w-5 h-5 text-indigo-500 mb-1"></i>
+                            <span class="text-xs font-bold text-slate-700 group-hover:text-indigo-600">2. Ảnh Lúc Nhỏ (Mẫu 1 & 2)</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">Nhấn để ghép ảnh hồi nhỏ</span>
+                            <input type="file" id="child-photo-upload" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'child')">
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Căn chỉnh góc khung ảnh</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setPhotoPosition('object-top', this)" class="pos-btn py-1.5 px-2 text-xs font-medium rounded-lg border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ưu tiên trên</button>
+                            <button onclick="setPhotoPosition('object-center', this)" class="pos-btn py-1.5 px-2 text-xs font-semibold rounded-lg border border-slate-200 bg-rose-100 text-rose-700 transition">Chính giữa</button>
+                            <button onclick="setPhotoPosition('object-bottom', this)" class="pos-btn py-1.5 px-2 text-xs font-medium rounded-lg border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ưu tiên dưới</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. Thông Tin Thiệp Mời -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-rose-500"></i>
+                            4. Nội Dung & Định Dạng Ngày
+                        </h2>
+                        <button onclick="generateRandomWish()" class="text-xs font-medium text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            Gợi ý lời mời
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Tên nhân vật chính</label>
+                            <input type="text" id="input-host" value="Nhật Tảo" oninput="updatePreview()"
+                                class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Khách mời (To / Kính mời)</label>
+                            <input type="text" id="input-guest" value="Bạn & Người thương" oninput="updatePreview()"
+                                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Thời gian tổ chức (Tự động định dạng theo mẫu)</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Ngày</span>
+                                <input type="text" id="input-day" value="07" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs font-bold text-center bg-white border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Tháng</span>
+                                <input type="text" id="input-month" value="11" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs font-bold text-center bg-white border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Năm</span>
+                                <input type="text" id="input-year" value="2026" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs font-bold text-center bg-white border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Giờ</span>
+                                <input type="text" id="input-hour" value="12:30 PM" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs font-semibold text-center bg-white border border-slate-200 rounded-lg">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Thứ (Tiếng Anh/Việt)</span>
+                                <input type="text" id="input-weekday" value="SATURDAY" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-0.5">Tên Tháng (Chữ)</span>
+                                <input type="text" id="input-month-name" value="NOVEMBER" oninput="updatePreview()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Trường / Địa điểm chính</label>
+                            <input type="text" id="input-location" value="Capella Parkview" oninput="updatePreview()"
+                                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">SĐT Liên hệ (Nếu có)</label>
+                            <input type="text" id="input-phone" value="0967116529" oninput="updatePreview()"
+                                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Địa chỉ chi tiết</label>
+                        <input type="text" id="input-address" value="3 Đ. Đặng Văn Sâm, Đức Nhuận, HCM" oninput="updatePreview()"
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Lời nhắn gửi trên thiệp</label>
+                        <textarea id="input-message" rows="3" oninput="updatePreview()"
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition resize-none">Sự có mặt của Gia đình và bạn bè chính là món quà và nguồn động lực tuyệt vời nhất dành cho em/mình trong cột mốc đáng nhớ này. Rất mong được gặp mọi người!</textarea>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Cột Phải: Khu Vực Xem Trước Thiệp Trực Tiếp (7 cols) -->
+            <div class="lg:col-span-7 lg:sticky lg:top-24 flex flex-col items-center">
+                <div class="w-full bg-slate-200/60 border border-slate-200/80 rounded-3xl p-4 sm:p-8 flex flex-col items-center justify-center min-h-[640px] relative overflow-hidden">
+                    
+                    <div class="mb-4 flex flex-wrap items-center justify-center gap-2">
+                        <div class="flex items-center gap-2 bg-white/90 backdrop-blur px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200/60">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-xs font-medium text-slate-600">Xem trước thiệp động</span>
+                        </div>
+                        <button onclick="toggleMusic()" class="flex items-center gap-1.5 bg-white/90 hover:bg-white backdrop-blur px-3 py-1.5 rounded-full shadow-sm border border-slate-200/60 text-xs font-medium text-slate-700 transition">
+                            <i data-lucide="music" class="w-3.5 h-3.5 text-rose-500"></i>
+                            <span id="preview-music-badge">Nhạc: Tắt</span>
+                        </button>
+                    </div>
+
+                    <!-- KHUNG THIỆP CHÍNH -->
+                    <div id="card-canvas" class="w-full max-w-[440px] aspect-[3/4.3] rounded-2xl shadow-2xl overflow-hidden relative transition-all duration-300 flex flex-col justify-between select-none"></div>
+
+                    <!-- Thanh công cụ kéo thả & phóng to/thu nhỏ phần tử trực tiếp trên thiệp -->
+                    <div id="transform-toolbar" class="mt-4 w-full max-w-[440px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 shadow-sm space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                <i data-lucide="move" class="w-3.5 h-3.5 text-rose-500"></i>
+                                <span>Vuốt trên thiệp để di chuyển •</span>
+                                <span id="selected-layer-badge" class="text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Ảnh chính</span>
+                            </div>
+                            <button onclick="resetAllTransforms()" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 flex items-center gap-1 transition">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                Đặt lại vị trí
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1.5" id="layer-pills">
+                            <button onclick="selectActiveLayer('title')" data-layer="title" class="layer-pill py-1 px-2 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition truncate">Tiêu đề</button>
+                            <button onclick="selectActiveLayer('details')" data-layer="details" class="layer-pill py-1 px-2 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition truncate">Ngày/Lời chúc</button>
+                            <button onclick="selectActiveLayer('photo')" data-layer="photo" class="layer-pill py-1 px-2 rounded-lg text-[11px] font-semibold bg-rose-100 text-rose-700 transition truncate">Ảnh chính</button>
+                            <button onclick="selectActiveLayer('childPhoto')" data-layer="childPhoto" class="layer-pill py-1 px-2 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition truncate">Ảnh nhỏ</button>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 pt-0.5">
+                            <button onclick="nudgeLayerScale(-0.08)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition" title="Thu nhỏ">
+                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <input type="range" id="layer-scale-slider" min="0.45" max="2.1" step="0.02" value="1" oninput="updateLayerScale(this.value)" class="w-full accent-rose-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+                            <button onclick="nudgeLayerScale(0.08)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition" title="Phóng to">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span id="layer-scale-value" class="text-[11px] font-bold text-slate-600 w-10 text-right shrink-0">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- Thanh công cụ hành động dưới thiệp -->
+                    <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                        <button onclick="createShareableLink()" class="px-5 py-2.5 bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-rose-500/20 transition flex items-center gap-2">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            Xuất Link Thiệp Động
+                        </button>
+                        <button onclick="downloadCard('card-canvas')" id="btn-download" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-md transition flex items-center gap-2">
+                            <i data-lucide="image-down" class="w-4 h-4"></i>
+                            Tải Ảnh PNG
+                        </button>
+                        <button onclick="copyInviteText()" class="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            Chép chữ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p>© 2026 <span class="font-semibold text-slate-700">Hye_Viết Thiệp</span> — Nền tảng tạo thiệp mời kỷ yếu động & nhạc nền trực tuyến.</p>
+        </div>
+    </footer>
+
+    <!-- Trình phát nhạc thực tế HTML5 Audio -->
+    <audio id="real-audio-player" preload="auto" loop crossorigin="anonymous"></audio>
+
+    <script>
+        lucide.createIcons();
+
+        const DEFAULT_PHOTO = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80';
+        const DEFAULT_CHILD_PHOTO = 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=600&q=80';
+
+        // Trạng thái toàn cục của ứng dụng
+        const state = {
+            currentTemplate: 'disco-navy',
+            motionEffect: 'sparkles',
+            openingEffect: 'curtain',
+            musicTrack: 'co-hen-voi-thanh-xuan',
+            customAudioUrl: '',
+            customAudioName: '',
+            photoUrl: DEFAULT_PHOTO,
+            childPhotoUrl: DEFAULT_CHILD_PHOTO,
+            photoPosition: 'object-center',
+            host: 'Nhật Tảo',
+            guest: 'Bạn & Người thương',
+            day: '07',
+            month: '11',
+            year: '2026',
+            hour: '12:30 PM',
+            weekday: 'SATURDAY',
+            monthName: 'NOVEMBER',
+            location: 'Capella Parkview',
+            address: '3 Đ. Đặng Văn Sâm, Đức Nhuận, HCM',
+            phone: '0967116529',
+            message: 'Sự có mặt của Gia đình và bạn bè chính là món quà và nguồn động lực tuyệt vời nhất dành cho em/mình trong cột mốc đáng nhớ này. Rất mong được gặp mọi người!',
+            transforms: {
+                title: { x: 0, y: 0, s: 1 },
+                details: { x: 0, y: 0, s: 1 },
+                photo: { x: 0, y: 0, s: 1 },
+                childPhoto: { x: 0, y: 0, s: 1 }
+            }
+        };
+
+        // Kho nguồn phát nhạc thực tế (5 bài hát bạn đã tải lên)
+        const realAudioSources = {
+            'co-hen-voi-thanh-xuan': [
+                'Có hẹn với thanh xuân.mp3',
+                'Có hẹn với thanh xuân_2.mp3'
+            ],
+            'xin-loi-va-cam-on': [
+                'Xin lỗi và cảm ơn.m4a',
+                'Xin lỗi và cảm ơn_2.m4a'
+            ],
+            'cam-on-nguoi-da-thuc-cung-toi': [
+                'Cảm ơn người đã thức cùng tôi.mp3',
+                'Cảm ơn người đã thức cùng tôi_2.mp3'
+            ],
+            'o-trong-khu-rung': [
+                'Ở trong khu rừng.mp3',
+                'Ở trong khu rừng_2.mp3'
+            ],
+            'mot-thoi': [
+                'Một thời.mp3',
+                'Một thời_2.mp3'
+            ]
+        };
+
+        const melodies = {
+            'co-hen-voi-thanh-xuan': {
+                tempo: 98,
+                notes: ['C5', 'B4', 'A4', 'G4', 'E4', 'G4', 'A4', 'C5', 'D5', 'C5', 'A4', 'G4', 'E4', 'D4', 'E4', 'G4']
+            },
+            'xin-loi-va-cam-on': {
+                tempo: 80,
+                notes: ['E4', 'G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'G4', 'F4', 'A4', 'G4', 'E4', 'D4', 'E4', 'G4', 'E4']
+            },
+            'cam-on-nguoi-da-thuc-cung-toi': {
+                tempo: 78,
+                notes: ['G4', 'A4', 'C5', 'D5', 'E5', 'D5', 'C5', 'A4', 'G4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'C4']
+            },
+            'o-trong-khu-rung': {
+                tempo: 104,
+                notes: ['A4', 'C5', 'D5', 'E5', 'D5', 'C5', 'A4', 'G4', 'A4', 'C5', 'E5', 'D5', 'C5', 'A4', 'G4', 'A4']
+            },
+            'mot-thoi': {
+                tempo: 88,
+                notes: ['F4', 'A4', 'C5', 'E5', 'D5', 'C5', 'A4', 'G4', 'F4', 'A4', 'G4', 'E4', 'D4', 'F4', 'E4', 'C4']
+            }
+        };
+
+        let activeLayer = 'photo';
+        const layerLabels = {
+            title: 'Tiêu đề',
+            details: 'Ngày/Lời chúc',
+            photo: 'Ảnh chính',
+            childPhoto: 'Ảnh nhỏ'
+        };
+
+        // Danh sách 6 mẫu thiết kế chuẩn theo bộ ảnh gốc
+        const templates = [
+            {
+                id: 'disco-navy',
+                name: 'Disco Navy & Sao Bạc',
+                badge: 'Mẫu 1',
+                previewBg: 'bg-gradient-to-br from-[#1B3358] to-slate-200 text-white',
+                dotColor: 'bg-blue-400',
+                defaults: {
+                    host: 'Nhật Tảo',
+                    day: '07', month: '11', year: '2026',
+                    hour: '12:30 PM', weekday: 'SATURDAY', monthName: 'NOVEMBER',
+                    location: 'Capella Parkview',
+                    address: '3 Đ. Đặng Văn Sâm, Đức Nhuận, HCM'
+                }
+            },
+            {
+                id: 'wax-envelope',
+                name: 'Thư Tay & Sáp Niêm Phong',
+                badge: 'Mẫu 2',
+                previewBg: 'bg-gradient-to-br from-[#4c090e] to-stone-200 text-white',
+                dotColor: 'bg-red-500',
+                defaults: {
+                    host: 'Anh Thi',
+                    day: '07', month: '08', year: '2026',
+                    hour: '10.30AM', weekday: 'FRIDAY', monthName: 'AUGUST',
+                    location: 'VAN LANG UNIVERSITY',
+                    address: '69/68 Đặng Thùy Trâm, P.13, Bình Thạnh'
+                }
+            },
+            {
+                id: 'coquette-castle',
+                name: 'Nơ Ren & Lâu Đài Hồng',
+                badge: 'Mẫu 3',
+                previewBg: 'bg-gradient-to-br from-pink-200 to-rose-100 text-rose-900',
+                dotColor: 'bg-pink-500',
+                defaults: {
+                    host: 'KHANH LINH',
+                    day: '13', month: '12', year: '2026',
+                    hour: '9h30-11h00', weekday: 'SUNDAY', monthName: 'DECEMBER',
+                    location: 'THPT Green City Academy',
+                    address: 'Cụm 13 Thượng Hội, Ô Diên, Hà Nội'
+                }
+            },
+            {
+                id: 'vintage-ribbon',
+                name: 'Ruy Băng & Hoa Cổ Điển',
+                badge: 'Mẫu 4',
+                previewBg: 'bg-gradient-to-br from-stone-200 to-rose-100 text-stone-800',
+                dotColor: 'bg-rose-400',
+                defaults: {
+                    host: 'TRÀ MY',
+                    day: '29', month: '12', year: '2026',
+                    hour: '9:30 - 10:00 am', weekday: 'TUESDAY', monthName: 'DECEMBER',
+                    location: 'Trường THPT Đinh Tiên Hoàng',
+                    address: 'Hà Nội'
+                }
+            },
+            {
+                id: 'lily-swan',
+                name: 'Hoa Ly & Thiên Nga Trắng',
+                badge: 'Mẫu 5',
+                previewBg: 'bg-gradient-to-br from-amber-50 to-pink-100 text-stone-800',
+                dotColor: 'bg-amber-400',
+                defaults: {
+                    host: 'Bảo Anh',
+                    day: '01', month: '11', year: '2026',
+                    hour: 'Time: 7h-12h', weekday: 'SUNDAY', monthName: 'NOVEMBER',
+                    location: 'THPT Marie Curie Long Biên',
+                    address: 'Long Biên, Hà Nội'
+                }
+            },
+            {
+                id: 'camera-collage',
+                name: 'Máy Ảnh & Xé Giấy Retro',
+                badge: 'Mẫu 6',
+                previewBg: 'bg-gradient-to-br from-stone-300 to-amber-100 text-slate-900',
+                dotColor: 'bg-slate-700',
+                defaults: {
+                    host: 'Gia Huy',
+                    day: '29', month: '11', year: '2026',
+                    hour: 'Time: 9:20AM', weekday: 'SUNDAY', monthName: 'NOVEMBER',
+                    location: 'THPT PHÚ XUYÊN A',
+                    address: 'Phú Xuyên, Hà Nội'
+                }
+            }
+        ];
+
+        // Tạo thuộc tính HTML & transform cho từng lớp có thể kéo thả / phóng to thu nhỏ
+        function getLayerAttr(layerKey, isEditor) {
+            const t = (state.transforms && state.transforms[layerKey]) || { x: 0, y: 0, s: 1 };
+            const selectedCls = isEditor && activeLayer === layerKey ? 'is-selected' : '';
+            const dragCls = isEditor ? `draggable-layer ${selectedCls}` : '';
+            const dataAttr = isEditor ? `data-drag-layer="${layerKey}"` : '';
+            return `${dataAttr} class="${dragCls} relative z-10" style="transform: translate(${t.x}px, ${t.y}px) scale(${t.s}); transform-origin: center center;"`;
+        }
+
+        function selectActiveLayer(layerKey) {
+            activeLayer = layerKey;
+            const badge = document.getElementById('selected-layer-badge');
+            if (badge) badge.textContent = layerLabels[layerKey] || 'Ảnh chính';
+
+            document.querySelectorAll('.layer-pill').forEach(btn => {
+                if (btn.dataset.layer === layerKey) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    btn.classList.add('bg-rose-100', 'text-rose-700');
+                } else {
+                    btn.classList.remove('bg-rose-100', 'text-rose-700');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+
+            const t = state.transforms[layerKey] || { x: 0, y: 0, s: 1 };
+            const slider = document.getElementById('layer-scale-slider');
+            const valLabel = document.getElementById('layer-scale-value');
+            if (slider) slider.value = t.s;
+            if (valLabel) valLabel.textContent = `${Math.round(t.s * 100)}%`;
+
+            document.querySelectorAll('#card-canvas [data-drag-layer]').forEach(el => {
+                el.classList.toggle('is-selected', el.dataset.dragLayer === layerKey);
+            });
+        }
+
+        function updateLayerScale(val) {
+            const scale = Math.min(2.1, Math.max(0.45, parseFloat(val) || 1));
+            if (!state.transforms[activeLayer]) state.transforms[activeLayer] = { x: 0, y: 0, s: 1 };
+            state.transforms[activeLayer].s = scale;
+
+            const valLabel = document.getElementById('layer-scale-value');
+            if (valLabel) valLabel.textContent = `${Math.round(scale * 100)}%`;
+
+            const targetEl = document.querySelector(`#card-canvas [data-drag-layer="${activeLayer}"]`);
+            if (targetEl) {
+                const t = state.transforms[activeLayer];
+                targetEl.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`;
+            }
+        }
+
+        function nudgeLayerScale(delta) {
+            const current = (state.transforms[activeLayer] && state.transforms[activeLayer].s) || 1;
+            const next = Math.min(2.1, Math.max(0.45, +(current + delta).toFixed(2)));
+            const slider = document.getElementById('layer-scale-slider');
+            if (slider) slider.value = next;
+            updateLayerScale(next);
+        }
+
+        function resetAllTransforms() {
+            state.transforms = {
+                title: { x: 0, y: 0, s: 1 },
+                details: { x: 0, y: 0, s: 1 },
+                photo: { x: 0, y: 0, s: 1 },
+                childPhoto: { x: 0, y: 0, s: 1 }
+            };
+            selectActiveLayer(activeLayer);
+            renderCard('card-canvas');
+            showToast('Đã đặt lại vị trí & kích thước ban đầu!');
+        }
+
+        // Gắn sự kiện kéo thả (chuột & cảm ứng 1 ngón) + chụm 2 ngón phóng to/thu nhỏ trên thiệp
+        function initCardInteractiveGestures() {
+            const cardEl = document.getElementById('card-canvas');
+            if (!cardEl) return;
+
+            cardEl.querySelectorAll('[data-drag-layer]').forEach(el => {
+                const layerKey = el.dataset.dragLayer;
+                let dragging = false;
+                let startX = 0, startY = 0;
+                let origX = 0, origY = 0;
+
+                el.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType === 'touch' && !e.isPrimary) return;
+                    e.stopPropagation();
+                    selectActiveLayer(layerKey);
+                    dragging = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    const t = state.transforms[layerKey] || { x: 0, y: 0, s: 1 };
+                    origX = t.x;
+                    origY = t.y;
+                    el.setPointerCapture(e.pointerId);
+                });
+
+                el.addEventListener('pointermove', (e) => {
+                    if (!dragging) return;
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+                    const t = state.transforms[layerKey];
+                    t.x = Math.round(origX + dx);
+                    t.y = Math.round(origY + dy);
+                    el.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`;
+                });
+
+                const endDrag = (e) => {
+                    if (!dragging) return;
+                    dragging = false;
+                    try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+                };
+                el.addEventListener('pointerup', endDrag);
+                el.addEventListener('pointercancel', endDrag);
+            });
+
+            // Hỗ trợ chụm/mở 2 ngón tay để phóng to/thu nhỏ lớp đang chọn
+            let initialPinchDist = 0;
+            let initialPinchScale = 1;
+            cardEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    initialPinchDist = Math.hypot(dx, dy);
+                    initialPinchScale = (state.transforms[activeLayer] && state.transforms[activeLayer].s) || 1;
+                }
+            }, { passive: true });
+
+            cardEl.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && initialPinchDist > 0) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    const nextScale = Math.min(2.1, Math.max(0.45, initialPinchScale * (dist / initialPinchDist)));
+                    const slider = document.getElementById('layer-scale-slider');
+                    if (slider) slider.value = nextScale;
+                    updateLayerScale(nextScale);
+                }
+            }, { passive: true });
+        }
+
+        const sampleWishes = [
+            "Sự có mặt của Gia đình và bạn bè chính là món quà và nguồn động lực tuyệt vời nhất dành cho em/mình trong cột mốc đáng nhớ này. Rất mong được gặp mọi người!",
+            "Chặng đường học sinh khép lại, mang theo thật nhiều kỷ niệm đáng nhớ. Mong rằng trong ngày đặc biệt này sẽ có bạn cùng lưu giữ thêm một bức ảnh thanh xuân thật đẹp!",
+            "Mọi người là một phần thanh xuân tươi đẹp của mình. Sẽ rất vui khi mọi người dành chút thời gian đến chung vui và lưu giữ khoảnh khắc trưởng thành này cùng mình ạ.",
+            "Hành trình thanh xuân sẽ trọn vẹn hơn khi có sự hiện diện của bạn. Hẹn gặp bạn tại buổi lễ tốt nghiệp để cùng nhau lưu lại những nụ cười rạng rỡ nhất nhé!"
+        ];
+
+        // Danh sách hiệu ứng chuyển động kiểu Canva
+        const motionOptions = [
+            { id: 'sparkles', name: '✨ Bụi Bạc & Sao Lấp Lánh', desc: 'Rực rỡ, sang trọng' },
+            { id: 'petals', name: '🌸 Cánh Hoa Hồng Bay', desc: 'Lãng mạn, bay bổng' },
+            { id: 'float-shimmer', name: '💫 Ánh Sáng & Nhịp Thở', desc: 'Chuyển động mượt' },
+            { id: 'none', name: '🖼️ Thiệp Tĩnh Chuẩn', desc: 'Không hiệu ứng' }
+        ];
+
+        // Danh sách hiệu ứng mở thiệp khi bạn bè bấm mở link
+        const openingOptions = [
+            { id: 'curtain', name: '🪟 Mở Rèm Cửa Sổ', desc: 'Hai cánh rèm kéo mở từ từ' },
+            { id: 'book', name: '📖 Lật Trang Sách 3D', desc: 'Trang thiệp lật mở chiều sâu' },
+            { id: 'envelope', name: '💌 Rút Từ Phong Bì', desc: 'Thiệp trượt nhẹ từ dưới lên' },
+            { id: 'gentle', name: '✨ Mở Nhẹ Mượt Mà', desc: 'Hiện dần rõ nét từ từ' }
+        ];
+
+        // Tạo các hạt hiệu ứng động (Cánh hoa / Bụi bạc lấp lánh)
+        function generateParticlesHTML() {
+            if (state.motionEffect === 'none' || state.motionEffect === 'float-shimmer') return '';
+            const count = 14;
+            let html = '<div class="absolute inset-0 overflow-hidden pointer-events-none z-20">';
+            for (let i = 0; i < count; i++) {
+                const left = (i * 7 + 3) % 96;
+                const delay = (i * 0.45) % 4;
+                const duration = 3.8 + (i % 4) * 0.8;
+                const size = 10 + (i % 3) * 4;
+                if (state.motionEffect === 'petals') {
+                    html += `<span class="particle" style="left:${left}%; animation-delay:${delay}s; animation-duration:${duration}s; font-size:${size}px;">🌸</span>`;
+                } else {
+                    html += `<span class="particle" style="left:${left}%; animation-delay:${delay}s; animation-duration:${duration}s; font-size:${size}px;">✨</span>`;
+                }
+            }
+            html += '</div>';
+            return html;
+        }
+
+        // ==========================================
+        // HỆ THỐNG PHÁT NHẠC THỰC TẾ (HTML5 AUDIO + DỰ PHÒNG TONE.JS)
+        // ==========================================
+        let isMusicPlaying = false;
+        let musicLoop = null;
+        let synth = null;
+        const realAudioPlayer = document.getElementById('real-audio-player');
+
+        // Xử lý tải file nhạc MP3 thực tế từ thiết bị người dùng
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const objectUrl = URL.createObjectURL(file);
+            state.customAudioUrl = objectUrl;
+            state.customAudioName = file.name;
+            state.musicTrack = 'custom-audio';
+
+            const customOpt = document.getElementById('custom-audio-option');
+            const labelEl = document.getElementById('uploaded-audio-name');
+            const selectorEl = document.getElementById('music-selector');
+
+            if (customOpt) {
+                customOpt.classList.remove('hidden');
+                customOpt.textContent = `🎧 ${file.name}`;
+            }
+            if (labelEl) {
+                labelEl.textContent = file.name.length > 26 ? file.name.slice(0, 24) + '...' : file.name;
+            }
+            if (selectorEl) {
+                selectorEl.value = 'custom-audio';
+            }
+
+            startMusic();
+            showToast(`Đã tải bài hát "${file.name}" vào thiệp!`);
+        }
+
+        async function startFallbackSynth() {
+            try {
+                await Tone.start();
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.08, decay: 0.4, sustain: 0.2, release: 1.4 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                if (musicLoop) musicLoop.dispose();
+
+                const track = melodies[state.musicTrack] || melodies['co-hen-voi-thanh-xuan'];
+                Tone.Transport.bpm.value = track.tempo;
+                let step = 0;
+
+                musicLoop = new Tone.Loop((time) => {
+                    const note = track.notes[step % track.notes.length];
+                    synth.triggerAttackRelease(note, '4n', time);
+                    step++;
+                }, '4n').start(0);
+
+                Tone.Transport.start();
+                isMusicPlaying = true;
+                updateMusicUI();
+            } catch (e) {
+                console.warn('Fallback synth prevented:', e);
+            }
+        }
+
+        async function startMusic() {
+            if (state.musicTrack === 'none') {
+                stopMusic();
+                return;
+            }
+
+            // Dừng synth cũ nếu đang chạy
+            if (Tone.Transport.state === 'started') {
+                Tone.Transport.stop();
+            }
+
+            // Ưu tiên phát file nhạc thực tế (MP3 từ máy hoặc từ 5 bài hát đã tải lên)
+            let candidateUrls = [];
+            if (state.musicTrack === 'custom-audio' && state.customAudioUrl) {
+                candidateUrls = [state.customAudioUrl];
+            } else {
+                candidateUrls = realAudioSources[state.musicTrack] || realAudioSources['co-hen-voi-thanh-xuan'];
+            }
+
+            for (const url of candidateUrls) {
+                try {
+                    if (realAudioPlayer.src !== url) {
+                        realAudioPlayer.src = url;
+                    }
+                    realAudioPlayer.volume = 0.85;
+                    await realAudioPlayer.play();
+                    isMusicPlaying = true;
+                    updateMusicUI();
+                    return;
+                } catch (err) {
+                    console.warn('Thử nguồn âm thanh kế tiếp:', url, err);
+                }
+            }
+
+            // Dự phòng giai điệu piano nếu tất cả nguồn MP3 bị chặn mạng
+            await startFallbackSynth();
+        }
+
+        function stopMusic() {
+            realAudioPlayer.pause();
+            if (Tone.Transport.state === 'started') {
+                Tone.Transport.stop();
+            }
+            isMusicPlaying = false;
+            updateMusicUI();
+        }
+
+        function toggleMusic() {
+            if (state.musicTrack === 'none') {
+                showToast('Bạn đang chọn chế độ không nhạc nền!', 'error');
+                return;
+            }
+            if (isMusicPlaying) {
+                stopMusic();
+            } else {
+                startMusic();
+            }
+        }
+
+        function changeMusicTrack(trackId) {
+            state.musicTrack = trackId;
+            if (trackId === 'none') {
+                stopMusic();
+            } else if (isMusicPlaying) {
+                startMusic();
+            }
+            updateMusicUI();
+        }
+
+        function updateMusicUI() {
+            const editorText = document.getElementById('editor-music-text');
+            const previewBadge = document.getElementById('preview-music-badge');
+            const guestLabel = document.getElementById('guest-music-label');
+            const guestDisk = document.getElementById('guest-disk-icon');
+
+            if (isMusicPlaying) {
+                if (editorText) editorText.textContent = 'Đang phát (Tắt)';
+                if (previewBadge) previewBadge.textContent = 'Nhạc: Đang phát 🎵';
+                if (guestLabel) guestLabel.textContent = 'Đang phát nhạc';
+                if (guestDisk) guestDisk.classList.add('animate-disk');
+            } else {
+                if (editorText) editorText.textContent = 'Nghe thử nhạc';
+                if (previewBadge) previewBadge.textContent = 'Nhạc: Tắt';
+                if (guestLabel) guestLabel.textContent = 'Bật nhạc nền';
+                if (guestDisk) guestDisk.classList.remove('animate-disk');
+            }
+        }
+
+        // ==========================================
+        // HIỂN THỊ THÔNG BÁO TOAST
+        // ==========================================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 shrink-0"></i>
+                <span>${msg}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Render danh sách nút chọn mẫu & hiệu ứng động
+        function renderControls() {
+            const tplContainer = document.getElementById('template-selector');
+            tplContainer.innerHTML = templates.map(tpl => {
+                const isSelected = state.currentTemplate === tpl.id;
+                return `
+                    <button onclick="selectTemplate('${tpl.id}')" 
+                        class="p-3 rounded-xl border text-left transition relative overflow-hidden flex flex-col justify-between h-20 ${tpl.previewBg} ${isSelected ? 'ring-2 ring-rose-500 ring-offset-2' : 'opacity-85 hover:opacity-100'}">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="w-2.5 h-2.5 rounded-full ${tpl.dotColor}"></span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/70 text-slate-800 backdrop-blur-sm">${tpl.badge}</span>
+                        </div>
+                        <span class="text-xs font-bold leading-tight">${tpl.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const motionContainer = document.getElementById('motion-selector');
+            motionContainer.innerHTML = motionOptions.map(m => {
+                const isSelected = state.motionEffect === m.id;
+                return `
+                    <button onclick="selectMotion('${m.id}')"
+                        class="p-2.5 rounded-xl border text-left transition ${isSelected ? 'bg-rose-50 border-rose-400 ring-1 ring-rose-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                        <div class="text-xs font-bold text-slate-800">${m.name}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">${m.desc}</div>
+                    </button>
+                `;
+            }).join('');
+
+            const openingContainer = document.getElementById('opening-selector');
+            if (openingContainer) {
+                openingContainer.innerHTML = openingOptions.map(o => {
+                    const isSelected = state.openingEffect === o.id;
+                    return `
+                        <button onclick="selectOpening('${o.id}')"
+                            class="p-2.5 rounded-xl border text-left transition ${isSelected ? 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                            <div class="text-xs font-bold text-slate-800">${o.name}</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${o.desc}</div>
+                        </button>
+                    `;
+                }).join('');
+            }
+        }
+
+        function selectTemplate(id) {
+            state.currentTemplate = id;
+            const found = templates.find(t => t.id === id);
+            if (found && found.defaults) {
+                Object.assign(state, found.defaults);
+                syncFormWithState();
+            }
+            renderControls();
+            renderCard('card-canvas');
+        }
+
+        function selectMotion(id) {
+            state.motionEffect = id;
+            renderControls();
+            renderCard('card-canvas');
+        }
+
+        function selectOpening(id) {
+            state.openingEffect = id;
+            renderControls();
+            replayOpeningAnimation();
+        }
+
+        // Kích hoạt hiệu ứng mở thiệp (Rèm cửa sổ / Lật trang sách / Rút phong bì / Mở nhẹ)
+        function applyOpeningAnimation(targetId = 'card-canvas') {
+            const cardEl = document.getElementById(targetId);
+            if (!cardEl) return;
+
+            // Xóa các lớp hiệu ứng cũ & rèm cũ nếu có
+            cardEl.classList.remove('anim-book-flip', 'anim-envelope-rise', 'anim-gentle-reveal');
+            cardEl.querySelectorAll('.curtain-overlay').forEach(el => el.remove());
+
+            // Force reflow để trình duyệt chạy lại animation từ đầu
+            void cardEl.offsetWidth;
+
+            if (state.openingEffect === 'curtain') {
+                const curtainWrap = document.createElement('div');
+                curtainWrap.className = 'curtain-overlay absolute inset-0 z-40 pointer-events-none flex overflow-hidden';
+                curtainWrap.innerHTML = `
+                    <div class="w-1/2 h-full bg-gradient-to-r from-rose-950 via-rose-800 to-rose-700 border-r border-amber-300/60 shadow-2xl anim-curtain-left flex items-center justify-end pr-2">
+                        <div class="w-1.5 h-24 rounded-full bg-amber-300/70"></div>
+                    </div>
+                    <div class="w-1/2 h-full bg-gradient-to-l from-rose-950 via-rose-800 to-rose-700 border-l border-amber-300/60 shadow-2xl anim-curtain-right flex items-center justify-start pl-2">
+                        <div class="w-1.5 h-24 rounded-full bg-amber-300/70"></div>
+                    </div>
+                `;
+                cardEl.appendChild(curtainWrap);
+                setTimeout(() => curtainWrap.remove(), 1600);
+            } else if (state.openingEffect === 'book') {
+                cardEl.parentElement?.classList.add('opening-perspective');
+                cardEl.classList.add('anim-book-flip');
+            } else if (state.openingEffect === 'envelope') {
+                cardEl.classList.add('anim-envelope-rise');
+            } else {
+                cardEl.classList.add('anim-gentle-reveal');
+            }
+        }
+
+        function replayOpeningAnimation() {
+            renderCard('card-canvas');
+            applyOpeningAnimation('card-canvas');
+        }
+
+        // Xử lý tải ảnh lên & tự động nén nhẹ để nhúng vào link chia sẻ mượt mà
+        function handlePhotoUpload(event, slot = 'main') {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 480;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
+                    if (slot === 'child') {
+                        state.childPhotoUrl = dataUrl;
+                        showToast('Đã cập nhật ảnh hồi nhỏ!');
+                    } else {
+                        state.photoUrl = dataUrl;
+                        showToast('Đã cập nhật ảnh tốt nghiệp!');
+                    }
+                    renderCard('card-canvas');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Căn chỉnh vị trí ảnh
+        function setPhotoPosition(posClass, btnEl) {
+            state.photoPosition = posClass;
+            document.querySelectorAll('.pos-btn').forEach(btn => {
+                btn.classList.remove('bg-rose-100', 'text-rose-700', 'font-semibold');
+                btn.classList.add('bg-slate-100', 'text-slate-700', 'font-medium');
+            });
+            if (btnEl) {
+                btnEl.classList.remove('bg-slate-100', 'text-slate-700', 'font-medium');
+                btnEl.classList.add('bg-rose-100', 'text-rose-700', 'font-semibold');
+            }
+            renderCard('card-canvas');
+        }
+
+        // Tạo lời mời ngẫu nhiên
+        function generateRandomWish() {
+            const current = document.getElementById('input-message').value;
+            let nextWish = sampleWishes[Math.floor(Math.random() * sampleWishes.length)];
+            while (nextWish === current && sampleWishes.length > 1) {
+                nextWish = sampleWishes[Math.floor(Math.random() * sampleWishes.length)];
+            }
+            document.getElementById('input-message').value = nextWish;
+            updatePreview();
+            showToast('Đã đổi lời mời mới!');
+        }
+
+        // Cập nhật dữ liệu từ form vào state và render lại
+        function updatePreview() {
+            state.host = document.getElementById('input-host').value || 'Tên Của Bạn';
+            state.guest = document.getElementById('input-guest').value || 'Bạn thân mến';
+            state.day = document.getElementById('input-day').value || '07';
+            state.month = document.getElementById('input-month').value || '11';
+            state.year = document.getElementById('input-year').value || '2026';
+            state.hour = document.getElementById('input-hour').value || '10:00 AM';
+            state.weekday = document.getElementById('input-weekday').value || 'SATURDAY';
+            state.monthName = document.getElementById('input-month-name').value || 'NOVEMBER';
+            state.location = document.getElementById('input-location').value || '';
+            state.address = document.getElementById('input-address').value || '';
+            state.phone = document.getElementById('input-phone').value || '';
+            state.message = document.getElementById('input-message').value || '';
+            renderCard('card-canvas');
+        }
+
+        // Tạo hiệu ứng chữ cắt dán tạp chí (Scrapbook Ransom Letters) như ảnh 6 & 7
+        function renderRansomWord(word, palette) {
+            return word.split('').map((ch, idx) => {
+                if (ch === ' ') return '<span class="inline-block w-2"></span>';
+                const style = palette[idx % palette.length];
+                const rot = ((idx % 5) - 2) * 3;
+                return `<span class="ransom-letter ${style}" style="transform: rotate(${rot}deg);">${ch}</span>`;
+            }).join('');
+        }
+
+        // SVG Trang trí đặc trưng cho từng mẫu ảnh
+        const decoSVGs = {
+            starNavy: (cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="#0f2954"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`,
+            starSilver: (cls) => `<svg class="${cls}" viewBox="0 0 24 24"><defs><linearGradient id="silv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#f1f5f9"/></linearGradient></defs><path fill="url(#silv)" stroke="#64748b" stroke-width="0.6" d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`,
+            gradCapPink: (cls) => `<svg class="${cls}" viewBox="0 0 64 48" fill="none"><path d="M32 6L4 19l28 13 28-13L32 6z" fill="#1e293b"/><path d="M14 24v10c0 4 8 8 18 8s18-4 18-8V24" fill="#334155"/><path d="M54 21v14" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/><path d="M26 16c3-3 9-3 12 0l-6 4-6-4z" fill="#f9a8d4"/></svg>`,
+            pinkBow: (cls) => `<svg class="${cls}" viewBox="0 0 120 70" fill="none"><path d="M60 35C42 12 10 8 12 30c2 18 32 14 48 5z" fill="#f9a8d4" stroke="#f472b6" stroke-width="1.5"/><path d="M60 35c18-23 50-27 48-5-2 18-32 14-48 5z" fill="#fbcfe8" stroke="#f472b6" stroke-width="1.5"/><path d="M54 38L34 66l12-2 12-22z" fill="#f9a8d4"/><path d="M66 38l20 28-12-2-12-22z" fill="#fbcfe8"/><circle cx="60" cy="35" r="7" fill="#f472b6"/></svg>`,
+            waxSeal: (cls) => `<svg class="${cls}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#7f1d1d" stroke="#450a0a" stroke-width="3"/><circle cx="32" cy="32" r="21" fill="#991b1b" stroke="#b91c1c" stroke-width="1.5"/><path d="M32 18c3 5 9 5 11 10-4 3-4 9 0 12-5 2-8 7-11 10-3-3-6-8-11-10 4-3 4-9 0-12 2-5 8-5 11-10z" fill="#fca5a5" opacity="0.45"/></svg>`
+        };
+
+        // Render giao diện thiệp bám sát 6 mẫu ảnh gốc
+        function renderCard(targetId = 'card-canvas') {
+            const canvas = document.getElementById(targetId);
+            if (!canvas) return;
+            const isEditor = targetId === 'card-canvas';
+            const fallbackImg = "https://placehold.co/600x800/e2e8f0/475569?text=Anh+Ky+Yeu";
+            const shimmerClass = state.motionEffect !== 'none' ? 'animate-shimmer' : '';
+            const photoAnimClass = state.motionEffect === 'float-shimmer' ? 'animate-float-slow' : '';
+            const particlesHTML = generateParticlesHTML();
+
+            // =========================================================================
+            // MẪU 1: DISCO NAVY & NGÔI SAO BẠC (Giống ảnh 1 - Nhật Tảo's Graduation)
+            // =========================================================================
+            if (state.currentTemplate === 'disco-navy') {
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#E7E9EC] text-[#0F2954] flex flex-col justify-between select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <!-- Góc giấy xé xanh Navy trên trái -->
+                    <div class="absolute -top-6 -left-6 w-48 h-48 bg-[#1B3358] transform -rotate-12 border-r-4 border-b-4 border-white shadow-lg z-0 pointer-events-none"></div>
+                    <!-- Quả cầu Disco góc phải trên -->
+                    <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full border border-slate-400 shadow-xl z-0 opacity-90 pointer-events-none"
+                         style="background: radial-gradient(circle at 30% 30%, #ffffff, #94a3b8 45%, #334155 85%); background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.45) 0px, rgba(255,255,255,0.45) 2px, transparent 2px, transparent 10px), repeating-linear-gradient(90deg, rgba(15,23,42,0.25) 0px, rgba(15,23,42,0.25) 2px, transparent 2px, transparent 10px), radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8 60%, #1e293b);">
+                    </div>
+
+                    <!-- Các ngôi sao Navy & Bạc trang trí -->
+                    ${decoSVGs.starSilver('w-12 h-12 absolute top-8 left-16 -rotate-12 z-10 pointer-events-none')}
+                    ${decoSVGs.starNavy('w-14 h-14 absolute top-28 -left-3 rotate-12 z-10 pointer-events-none')}
+                    ${decoSVGs.starNavy('w-11 h-11 absolute top-24 right-2 -rotate-12 z-10 pointer-events-none')}
+                    ${decoSVGs.starSilver('w-9 h-9 absolute top-44 right-4 rotate-12 z-10 pointer-events-none')}
+                    ${decoSVGs.starNavy('w-6 h-6 absolute bottom-44 left-[54%] z-10 pointer-events-none')}
+
+                    <!-- Phần chữ tiêu đề & Ngày tháng chuẩn định dạng ảnh 1 -->
+                    <div class="relative z-10 pt-14 px-5 text-center">
+                        <div ${getLayerAttr('title', isEditor)}>
+                            <p class="font-sans text-sm text-slate-800 tracking-wide">You're invited to</p>
+                            <h3 class="font-display font-extrabold text-[30px] sm:text-[34px] leading-[1.08] text-[#0F2954] mt-1 tracking-tight">
+                                ${state.host}'s<br>Graduation
+                            </h3>
+                        </div>
+
+                        <!-- Khối Tháng / Thứ - Ngày - Giờ / Năm & Địa điểm -->
+                        <div ${getLayerAttr('details', isEditor)}>
+                            <div class="mt-4">
+                                <p class="font-display font-extrabold italic text-xs tracking-[0.15em] text-[#0F2954] uppercase">${state.monthName}</p>
+                                <div class="flex items-center justify-center gap-3 my-0.5">
+                                    <span class="border-y border-slate-700 py-1 px-2 text-[11px] font-bold tracking-wider text-slate-900 uppercase">${state.weekday}</span>
+                                    <span class="font-display font-black italic text-4xl sm:text-[42px] leading-none text-[#0F2954]">${state.day}</span>
+                                    <span class="border-y border-slate-700 py-1 px-2 text-[11px] font-bold tracking-wider text-slate-900 uppercase">${state.hour}</span>
+                                </div>
+                                <p class="font-display font-extrabold italic text-sm text-[#0F2954]">${state.year}</p>
+                            </div>
+
+                            <!-- Địa điểm có icon ghim -->
+                            <div class="mt-3 flex items-center justify-center gap-1.5 text-left max-w-[300px] mx-auto">
+                                <i data-lucide="map-pin" class="w-5 h-5 text-slate-800 shrink-0"></i>
+                                <div class="text-[10.5px] leading-tight text-slate-900 font-semibold">
+                                    <p class="font-bold">${state.location}</p>
+                                    <p class="text-slate-700 font-medium">${state.address}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khu vực 2 nhân vật viền sticker xanh Navy ở nửa dưới -->
+                    <div class="relative z-10 flex-1 flex items-end justify-between px-3 pt-2 overflow-visible">
+                        <!-- Ảnh chính bên trái (Đen trắng viền xanh Navy) -->
+                        <div ${getLayerAttr('photo', isEditor)} style="width:52%; height:92%; transform: translate(${state.transforms.photo.x}px, ${state.transforms.photo.y}px) scale(${state.transforms.photo.s});">
+                            <div class="w-full h-full relative flex items-end ${photoAnimClass}">
+                                <div class="w-full h-full rounded-t-[45px] bg-[#1B3358] p-1.5 pb-0 shadow-xl">
+                                    <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover grayscale contrast-110 rounded-t-[40px] ${state.photoPosition} pointer-events-none">
+                                </div>
+                                ${decoSVGs.starSilver('w-8 h-8 absolute top-1/2 -right-3 z-20 pointer-events-none')}
+                            </div>
+                        </div>
+
+                        <!-- Nhãn SEE UUU <3 & Ảnh hồi nhỏ bên phải -->
+                        <div ${getLayerAttr('childPhoto', isEditor)} style="width:45%; height:82%; transform: translate(${state.transforms.childPhoto.x}px, ${state.transforms.childPhoto.y}px) scale(${state.transforms.childPhoto.s});">
+                            <div class="w-full h-full flex flex-col justify-between items-center">
+                                <p class="font-impact text-sm tracking-wider text-[#0F2954] mt-2">SEE UUU &lt;3</p>
+                                <div class="w-full h-[82%] rounded-t-[36px] bg-[#1B3358] p-1.5 pb-0 shadow-xl relative">
+                                    <img src="${state.childPhotoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover grayscale contrast-110 rounded-t-[32px] pointer-events-none">
+                                    ${decoSVGs.starSilver('w-7 h-7 absolute top-2 -left-3 z-20 pointer-events-none')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // =========================================================================
+            // MẪU 2: THƯ TAY PHONG BÌ ĐỎ SÁP NIÊM PHONG (Giống ảnh 2 - Anh Thi's Graduation)
+            // =========================================================================
+            else if (state.currentTemplate === 'wax-envelope') {
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#3F080C] text-stone-900 flex flex-col justify-between p-4 select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <!-- Tờ giấy xé mép kem nằm trên phong bì đỏ -->
+                    <div class="relative z-10 bg-[#EFECE6] torn-paper-edge p-4 pb-6 flex-1 flex flex-col justify-between border-2 border-[#dcd6c8] transform -rotate-1">
+                        <!-- Header chữ kiểu tạp chí + script -->
+                        <div ${getLayerAttr('title', isEditor)}>
+                            <div class="text-center relative">
+                                <p class="font-serif text-[10px] tracking-[0.22em] uppercase text-stone-700">YOU ARE INVITED TO</p>
+                                <h3 class="font-script text-3xl text-[#7F1D1D] leading-none mt-0.5">${state.host}'s</h3>
+                                <h2 class="font-display font-black text-[28px] sm:text-[32px] tracking-tight text-stone-950 leading-none mt-0.5">GRADUATION</h2>
+                                <p class="font-calligraphy text-2xl text-stone-900 -mt-2 ml-16">Ceremony</p>
+                            </div>
+                        </div>
+
+                        <!-- Bố cục 2 cột: Ảnh tốt nghiệp bên trái + Ngày giờ & Ảnh hồi nhỏ bên phải -->
+                        <div class="grid grid-cols-12 gap-2 items-center flex-1 my-1">
+                            <!-- Cột trái: Ảnh nhân vật -->
+                            <div class="col-span-6 h-full relative flex flex-col justify-end">
+                                <div ${getLayerAttr('photo', isEditor)} style="height:88%; transform: translate(${state.transforms.photo.x}px, ${state.transforms.photo.y}px) scale(${state.transforms.photo.s});">
+                                    <div class="w-full h-full relative ${photoAnimClass}">
+                                        <span class="absolute -left-2 top-1/2 -rotate-90 origin-left text-[7px] font-bold tracking-widest text-[#7F1D1D] uppercase">THE END FOR A NEW BEGINNING</span>
+                                        <div class="w-full h-full rounded-t-3xl overflow-hidden shadow-md border-2 border-white bg-stone-200">
+                                            <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover ${state.photoPosition} pointer-events-none">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cột phải: Ngày tháng + Địa điểm + Ảnh hồi nhỏ + Lời chúc -->
+                            <div class="col-span-6 flex flex-col justify-between h-full py-1 text-center">
+                                <div ${getLayerAttr('details', isEditor)}>
+                                    <!-- Ngày tháng kiểu dòng kẻ ngang -->
+                                    <div>
+                                        <p class="font-serif text-[10px] font-bold tracking-widest text-[#7F1D1D] uppercase">${state.monthName}</p>
+                                        <div class="flex items-center justify-between border-y border-stone-500 py-0.5 my-0.5 px-1">
+                                            <span class="text-[9px] font-serif font-semibold">${state.weekday}</span>
+                                            <span class="font-serif font-bold text-xl text-[#7F1D1D]">${state.day}</span>
+                                            <span class="text-[9px] font-serif font-semibold">${state.hour}</span>
+                                        </div>
+                                        <p class="font-serif text-[10px] font-bold text-stone-700">${state.year}</p>
+                                    </div>
+
+                                    <!-- Địa điểm -->
+                                    <div class="text-left flex items-start gap-1 mt-1">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-stone-800 shrink-0 mt-0.5"></i>
+                                        <div class="leading-tight">
+                                            <p class="text-[9px] font-bold uppercase text-stone-900">${state.location}</p>
+                                            <p class="text-[7.5px] text-stone-600 line-clamp-2">${state.address}</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lời nhắn viết tay -->
+                                    <p class="font-script text-xs text-[#7F1D1D] leading-tight px-1 mt-1 line-clamp-2">
+                                        "${state.message}"
+                                    </p>
+                                </div>
+
+                                <!-- Ảnh hồi nhỏ -->
+                                <div ${getLayerAttr('childPhoto', isEditor)}>
+                                    <div class="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-white shadow-sm my-1 rotate-2 bg-stone-100">
+                                        <img src="${state.childPhotoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover pointer-events-none">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nắp phong bì đỏ đô & Con dấu sáp hoa ở đáy -->
+                    <div class="h-24 -mx-4 -mb-4 bg-gradient-to-t from-[#4c090e] to-[#680d14] relative border-t border-red-950/60 flex items-start justify-center pointer-events-none">
+                        ${decoSVGs.waxSeal('w-14 h-14 -mt-7 z-20 drop-shadow-xl')}
+                    </div>
+                `;
+            }
+
+            // =========================================================================
+            // MẪU 3: NƠ REN & LÂU ĐÀI HỒNG COQUETTE (Giống ảnh 3 - Khanh Linh)
+            // =========================================================================
+            else if (state.currentTemplate === 'coquette-castle') {
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#FAF5F6] text-[#6D4C52] flex flex-col justify-between p-5 select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <!-- Nền ren trắng & hoa hồng nhạt -->
+                    <div class="absolute inset-0 lace-pattern opacity-70 pointer-events-none"></div>
+
+                    <!-- Ruy băng nơ hồng lớn trên đỉnh -->
+                    <div class="relative z-10 flex flex-col items-center -mt-2 pointer-events-none">
+                        ${decoSVGs.pinkBow('w-44 h-24 drop-shadow-sm')}
+                    </div>
+
+                    <!-- Khung vòm hồng pastel trung tâm -->
+                    <div class="relative z-10 flex-1 bg-gradient-to-b from-[#F7D6DC]/95 to-[#F4C4CE]/90 rounded-[48px] border-4 border-white shadow-inner px-5 py-4 flex flex-col items-center justify-between text-center -mt-4">
+                        <div ${getLayerAttr('title', isEditor)} style="width:100%; transform: translate(${state.transforms.title.x}px, ${state.transforms.title.y}px) scale(${state.transforms.title.s});">
+                            <div class="relative w-full pt-1">
+                                ${decoSVGs.gradCapPink('w-12 h-10 absolute -top-2 right-0 rotate-12 pointer-events-none')}
+                                <h2 class="font-calligraphy text-4xl sm:text-[42px] text-[#7A4950] leading-none">Graduation</h2>
+                                <p class="font-display font-black text-sm tracking-wider uppercase text-[#4A2E32] mt-1">
+                                    FROM : ${state.host}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div ${getLayerAttr('details', isEditor)} style="width:100%; transform: translate(${state.transforms.details.x}px, ${state.transforms.details.y}px) scale(${state.transforms.details.s});">
+                            <!-- Khung ngày dạng 13 | 12 | 2026 giữa 2 đường gạch đứt -->
+                            <div class="w-full max-w-[230px] mx-auto border-y border-dashed border-[#8C5E66] py-1.5 my-1">
+                                <div class="flex items-center justify-center gap-3 font-serif text-lg font-semibold text-[#6D4C52]">
+                                    <span>${state.day}</span>
+                                    <span class="text-[#B5838D]">|</span>
+                                    <span>${state.month}</span>
+                                    <span class="text-[#B5838D]">|</span>
+                                    <span>${state.year}</span>
+                                </div>
+                            </div>
+
+                            <!-- Giờ & Trường -->
+                            <p class="text-[11px] font-semibold text-[#6D4C52] mt-1">
+                                ${state.hour} &nbsp;|&nbsp; ${state.location}
+                            </p>
+
+                            <!-- Lời nhắn -->
+                            <p class="text-[11px] leading-relaxed text-[#5C3D42] px-1 mt-1.5 line-clamp-4">
+                                ${state.message}
+                            </p>
+
+                            <p class="font-calligraphy text-2xl text-[#9E5A63] mt-1">thank you!</p>
+
+                            <!-- Địa chỉ & SĐT -->
+                            <div class="text-[9.5px] font-medium text-[#6D4C52] space-y-0.5 pb-1">
+                                <p>📍 ${state.address}</p>
+                                ${state.phone ? `<p>☎️ : ${state.phone}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hình minh họa Lâu đài hồng góc trái & Ảnh chân dung góc phải dưới -->
+                    <div class="relative z-20 h-14 -mx-5 -mb-5 flex items-end justify-between px-3">
+                        <div class="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-tr-2xl border-t border-r border-pink-200 shadow-sm flex items-center gap-1.5 pointer-events-none">
+                            <span class="text-lg">🏰</span>
+                            <span class="text-[10px] font-semibold text-pink-700">Kính mời: ${state.guest}</span>
+                        </div>
+                        <div ${getLayerAttr('photo', isEditor)}>
+                            <div class="w-16 h-16 rounded-full border-2 border-white shadow-md overflow-hidden mb-2 ${photoAnimClass}">
+                                <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover ${state.photoPosition} pointer-events-none">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // =========================================================================
+            // MẪU 4: DẢI RUY BĂNG & HOA HỒNG CỔ ĐIỂN (Giống ảnh 4 - Trà My)
+            // =========================================================================
+            else if (state.currentTemplate === 'vintage-ribbon') {
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#F5F1EC] text-[#4A3B3C] flex flex-col justify-between p-5 select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <!-- Khung viền ren nổi cổ điển -->
+                    <div class="absolute inset-2.5 border-2 border-[#DFD5CA] rounded-2xl pointer-events-none lace-pattern opacity-60"></div>
+
+                    <!-- Dải ruy băng hồng uốn lượn & Nón tốt nghiệp -->
+                    <div class="relative z-10 flex flex-col items-center pt-1 pointer-events-none">
+                        ${decoSVGs.pinkBow('w-48 h-20')}
+                        ${decoSVGs.gradCapPink('w-16 h-12 -mt-3')}
+                    </div>
+
+                    <!-- Phần chữ tiêu đề -->
+                    <div ${getLayerAttr('title', isEditor)}>
+                        <div class="relative z-10 text-center space-y-1 -mt-1">
+                            <h2 class="font-calligraphy text-4xl text-[#9E5A63] leading-none">Graduation</h2>
+                            <h3 class="font-serif font-normal text-3xl tracking-[0.18em] uppercase text-[#4A3B3C]">${state.host}</h3>
+                        </div>
+                    </div>
+
+                    <!-- Ngày giờ & Lời nhắn -->
+                    <div ${getLayerAttr('details', isEditor)}>
+                        <div class="text-center space-y-1">
+                            <p class="font-script text-xl text-stone-800">${state.hour}</p>
+                            <p class="font-serif font-semibold text-sm text-stone-800 max-w-[240px] mx-auto leading-snug">
+                                ${state.location}
+                            </p>
+                            <p class="font-serif text-base tracking-[0.15em] text-stone-800">
+                                ${state.day} / ${state.month} / ${state.year}
+                            </p>
+                        </div>
+
+                        <!-- Số năm 2026 xếp dọc bên trái + Khối lời nhắn thanh xuân bên phải -->
+                        <div class="relative z-10 grid grid-cols-12 items-center gap-1 my-1 px-1">
+                            <div class="col-span-3 flex flex-col items-center leading-[0.82] font-serif font-bold text-4xl text-[#A85D66] select-none">
+                                <span>2</span>
+                                <span class="relative">0<span class="absolute -top-2 -right-2 text-xs">🎓</span></span>
+                                <span>2</span>
+                                <span>6</span>
+                            </div>
+                            <div class="col-span-9 text-center text-[11px] leading-relaxed text-stone-700 font-medium px-1 line-clamp-6">
+                                ${state.message}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chữ ký Thank you & Ảnh tròn nhỏ góc dưới -->
+                    <div class="relative z-10 flex items-end justify-between pt-1 pb-2 px-2">
+                        <div ${getLayerAttr('photo', isEditor)}>
+                            <div class="w-16 h-16 rounded-full border-2 border-rose-200 shadow-md overflow-hidden ${photoAnimClass}">
+                                <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover ${state.photoPosition} pointer-events-none">
+                            </div>
+                        </div>
+                        <p class="font-calligraphy text-3xl text-[#9E5A63] mx-auto pointer-events-none">Thank you!</p>
+                        <div class="text-right text-[9px] text-stone-500 max-w-[90px] leading-tight pointer-events-none">
+                            <p class="font-semibold text-rose-800">Kính mời:</p>
+                            <p class="truncate">${state.guest}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // =========================================================================
+            // MẪU 5: KHUNG HOA LY & THIÊN NGA TRẮNG (Giống ảnh 5 - Bảo Anh)
+            // =========================================================================
+            else if (state.currentTemplate === 'lily-swan') {
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#F3ECE4] text-[#7D5A50] flex flex-col justify-between p-5 select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <div class="absolute inset-3 border border-[#D8C5B8] rounded-xl pointer-events-none lace-pattern opacity-50"></div>
+
+                    <!-- Header Nón tốt nghiệp + Thân mời + Bảo Anh + GRADUATION CEREMONY -->
+                    <div ${getLayerAttr('title', isEditor)}>
+                        <div class="relative z-10 text-center pt-1">
+                            ${decoSVGs.gradCapPink('w-14 h-10 mx-auto pointer-events-none')}
+                            <p class="font-serif text-sm text-[#9C6B63] mt-0.5">Thân mời đến dự</p>
+                            <h4 class="font-calligraphy text-2xl text-[#A6756C] -mb-1">${state.host}</h4>
+                            <h2 class="font-display font-black text-2xl sm:text-[26px] leading-[1.05] tracking-wide text-[#9E766B] uppercase">
+                                GRADUATION<br>CEREMONY
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- Khung ảnh Oval viền hồng pastel ở giữa -->
+                    <div ${getLayerAttr('photo', isEditor)}>
+                        <div class="relative z-10 mx-auto w-44 h-52 my-1 flex items-center justify-center ${photoAnimClass}">
+                            <div class="w-full h-full rounded-[999px] bg-[#F6D5DA] p-2 border-4 border-white shadow-lg overflow-hidden">
+                                <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover rounded-[999px] ${state.photoPosition} pointer-events-none">
+                            </div>
+                            <span class="absolute -top-2 -left-3 text-3xl drop-shadow pointer-events-none">🌸</span>
+                            <span class="absolute bottom-1 -right-3 text-3xl drop-shadow pointer-events-none">🦢</span>
+                        </div>
+                    </div>
+
+                    <!-- Ngày dạng 01 | 11 | 2026 & Địa điểm -->
+                    <div ${getLayerAttr('details', isEditor)}>
+                        <div class="relative z-10 text-center space-y-1">
+                            <p class="font-serif font-bold text-xl tracking-wider text-[#9E766B]">
+                                ${state.day} | ${state.month} | ${state.year}
+                            </p>
+                            <p class="font-serif font-bold text-xs text-[#8C6257]">${state.hour}</p>
+                            <p class="text-xs font-bold text-[#7D5A50]">📍 : ${state.location}</p>
+                            <p class="text-[10px] font-semibold text-[#9C6B63]">Thân gửi : ${state.guest}</p>
+                            <p class="text-[10px] leading-snug text-stone-600 px-3 line-clamp-3">
+                                ${state.message}
+                            </p>
+                            <p class="font-calligraphy text-2xl text-[#A6756C] pt-0.5">Thank you !</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // =========================================================================
+            // MẪU 6: MÁY ẢNH & CHỮ XÉ GIẤY RETRO (Giống ảnh 6 & 7 - Scrapbook Collage)
+            // =========================================================================
+            else if (state.currentTemplate === 'camera-collage') {
+                const ransomColors = [
+                    'bg-[#0F2954] text-white font-display font-black',
+                    'bg-pink-200 text-rose-900 font-serif font-bold',
+                    'bg-amber-100 text-stone-900 font-impact',
+                    'bg-rose-600 text-white font-display font-extrabold',
+                    'bg-slate-800 text-amber-200 font-serif font-bold'
+                ];
+                canvas.className = `w-full max-w-[440px] aspect-[9/16] rounded-2xl shadow-2xl overflow-hidden relative bg-[#F2EDE4] text-slate-900 flex flex-col justify-between p-5 select-none ${shimmerClass}`;
+                canvas.innerHTML = `
+                    ${particlesHTML}
+                    <!-- Quả cầu disco & đĩa than góc trên -->
+                    <div class="absolute -top-6 -left-6 w-24 h-24 rounded-full bg-gradient-to-tr from-slate-400 to-white border border-slate-300 opacity-85 pointer-events-none"></div>
+                    <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-slate-900 border-4 border-slate-700 flex items-center justify-center pointer-events-none">
+                        <div class="w-8 h-8 rounded-full bg-rose-600"></div>
+                    </div>
+
+                    <!-- Tiêu đề chữ cắt dán tạp chí GRADUATION INVITATION -->
+                    <div ${getLayerAttr('title', isEditor)}>
+                        <div class="relative z-10 text-center pt-3">
+                            ${decoSVGs.gradCapPink('w-12 h-9 mx-auto pointer-events-none')}
+                            <p class="font-sans text-[10px] font-bold tracking-[0.2em] text-rose-700 uppercase mt-0.5">PLEASE JOIN US FOR A</p>
+                            <div class="text-2xl sm:text-[26px] tracking-tight my-1.5">
+                                ${renderRansomWord('GRADUATION', ransomColors)}
+                            </div>
+                            <p class="font-serif italic text-base text-rose-800 border-b border-rose-400 inline-block px-4 pb-0.5">
+                                INVITATION • ${state.host}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Khung màn hình Máy ảnh kỹ thuật số chứa ảnh nhân vật -->
+                    <div ${getLayerAttr('photo', isEditor)}>
+                        <div class="relative z-10 mx-auto w-64 h-44 bg-gradient-to-b from-stone-200 to-stone-300 rounded-2xl p-2.5 border-2 border-stone-400 shadow-xl flex items-center gap-2 my-1 ${photoAnimClass}">
+                            ${decoSVGs.gradCapPink('w-16 h-12 absolute -top-6 -left-4 -rotate-12 z-20 pointer-events-none')}
+                            <!-- Màn hình LCD máy ảnh -->
+                            <div class="w-[68%] h-full bg-black rounded-lg p-1 overflow-hidden border border-stone-500">
+                                <img src="${state.photoUrl}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover rounded ${state.photoPosition} pointer-events-none">
+                            </div>
+                            <!-- Nút bấm máy ảnh bên phải -->
+                            <div class="w-[32%] h-full flex flex-col items-center justify-between py-2 pointer-events-none">
+                                <div class="w-4 h-4 rounded-full bg-blue-900 border border-stone-500"></div>
+                                <div class="w-11 h-11 rounded-full bg-stone-100 border-2 border-stone-400 flex items-center justify-center shadow-inner">
+                                    <div class="w-5 h-5 rounded-full bg-stone-300 border border-stone-400"></div>
+                                </div>
+                                <div class="flex gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                    <span class="w-2 h-2 rounded-full bg-stone-500"></span>
+                                </div>
+                            </div>
+                            ${decoSVGs.starSilver('w-9 h-9 absolute -bottom-3 right-12 z-20 pointer-events-none')}
+                        </div>
+                    </div>
+
+                    <!-- Thông tin Trường, Ngày 29 | 11 | 2026 & Lời nhắn viết tay hồng -->
+                    <div ${getLayerAttr('details', isEditor)}>
+                        <div class="relative z-10 text-center space-y-1 pb-2">
+                            <p class="text-xs font-extrabold text-rose-800 uppercase tracking-wide">
+                                📍 ${state.location}
+                            </p>
+                            <p class="font-display font-extrabold text-2xl tracking-wider text-slate-900">
+                                ${state.day} | ${state.month} | ${state.year}
+                            </p>
+                            <p class="text-xs font-bold text-rose-700">${state.hour}</p>
+                            <p class="font-script text-base text-rose-600 leading-tight px-3 line-clamp-2">
+                                ${state.message}
+                            </p>
+                            <p class="text-[10px] font-semibold text-slate-500 pt-0.5">Kính mời: ${state.guest} 💕</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (isEditor) {
+                initCardInteractiveGestures();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // LOGIC TẠO LINK DỰA TRÊN WEB MẸ & CHẾ ĐỘ KHÁCH
+        // ==========================================
+        function encodeStateToUrl() {
+            const payload = {
+                t: state.currentTemplate,
+                m: state.motionEffect,
+                o: state.openingEffect,
+                s: state.musicTrack,
+                p: state.photoPosition,
+                h: state.host,
+                g: state.guest,
+                d: state.day,
+                mo: state.month,
+                y: state.year,
+                hr: state.hour,
+                wd: state.weekday,
+                mn: state.monthName,
+                l: state.location,
+                ad: state.address,
+                ph: state.phone,
+                ms: state.message,
+                tr: state.transforms,
+                img: state.photoUrl,
+                cimg: state.childPhotoUrl
+            };
+            const jsonStr = JSON.stringify(payload);
+            const encoded = btoa(encodeURIComponent(jsonStr));
+            const baseUrl = window.location.href.split('#')[0].split('?')[0];
+            return `${baseUrl}#invite=${encoded}`;
+        }
+
+        function createShareableLink() {
+            const shareUrl = encodeStateToUrl();
+            document.getElementById('generated-share-url').value = shareUrl;
+            const note = document.getElementById('image-link-note');
+            if (state.photoUrl.startsWith('data:')) {
+                note.classList.remove('hidden');
+            } else {
+                note.classList.add('hidden');
+            }
+            renderQRCode(shareUrl);
+            document.getElementById('share-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderQRCode(url) {
+            const qrBox = document.getElementById('qr-code-box');
+            const fallbackNote = document.getElementById('qr-fallback-note');
+            qrBox.innerHTML = '';
+            fallbackNote.classList.add('hidden');
+
+            try {
+                // Nếu URL quá dài do chứa ảnh base64 nén, tạo bản rút gọn dùng ảnh mặc định để QR luôn quét được siêu nhạy
+                let targetUrl = url;
+                if (url.length > 2200) {
+                    const compactPayload = {
+                        t: state.currentTemplate,
+                        m: state.motionEffect,
+                        o: state.openingEffect,
+                        s: state.musicTrack,
+                        p: state.photoPosition,
+                        h: state.host,
+                        g: state.guest,
+                        d: state.day,
+                        mo: state.month,
+                        y: state.year,
+                        hr: state.hour,
+                        wd: state.weekday,
+                        mn: state.monthName,
+                        l: state.location,
+                        ad: state.address,
+                        ph: state.phone,
+                        ms: state.message,
+                        tr: state.transforms
+                    };
+                    const baseUrl = window.location.href.split('#')[0].split('?')[0];
+                    targetUrl = `${baseUrl}#invite=${btoa(encodeURIComponent(JSON.stringify(compactPayload)))}`;
+                    fallbackNote.classList.remove('hidden');
+                }
+
+                new QRCode(qrBox, {
+                    text: targetUrl,
+                    width: 152,
+                    height: 152,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (e) {
+                console.error('QR generation error:', e);
+                qrBox.innerHTML = '<span class="text-xs text-rose-500">Không thể tạo mã QR cho dữ liệu này</span>';
+            }
+        }
+
+        function downloadQRCode() {
+            const qrBox = document.getElementById('qr-code-box');
+            const img = qrBox.querySelector('img');
+            const canvas = qrBox.querySelector('canvas');
+            const dataUrl = img && img.src ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+            if (!dataUrl) {
+                showToast('Chưa tìm thấy mã QR để tải!', 'error');
+                return;
+            }
+            const link = document.createElement('a');
+            const safeName = state.host.trim().replace(/\s+/g, '_') || 'Thiep_Ky_Yeu';
+            link.download = `QR_Hye_VietThiep_${safeName}.png`;
+            link.href = dataUrl;
+            link.click();
+            showToast('Đã tải ảnh mã QR về máy!');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        function copyShareUrl() {
+            const input = document.getElementById('generated-share-url');
+            input.select();
+            document.execCommand('copy');
+            showToast('Đã sao chép link thiệp động! Hãy gửi cho bạn bè nhé!');
+        }
+
+        function previewAsGuest() {
+            closeShareModal();
+            window.location.hash = encodeStateToUrl().split('#')[1];
+            activateGuestViewer();
+        }
+
+        function activateGuestViewer() {
+            document.getElementById('gate-host-name').textContent = state.host;
+            document.getElementById('gate-guest-name').textContent = state.guest;
+            document.getElementById('envelope-gate').classList.remove('hidden');
+            document.getElementById('guest-card-stage').classList.add('hidden');
+            document.getElementById('guest-viewer-overlay').classList.remove('hidden');
+        }
+
+        function openSharedInvitation() {
+            document.getElementById('envelope-gate').classList.add('hidden');
+            document.getElementById('guest-card-stage').classList.remove('hidden');
+            
+            const mount = document.getElementById('guest-card-mount');
+            mount.innerHTML = `<div id="guest-card-canvas"></div>`;
+            renderCard('guest-card-canvas');
+            applyOpeningAnimation('guest-card-canvas');
+            lucide.createIcons();
+
+            // Tự động phát nhạc khi khách nhấn mở thiệp
+            if (state.musicTrack !== 'none') {
+                startMusic();
+            }
+        }
+
+        function switchToEditorMode() {
+            stopMusic();
+            document.getElementById('guest-viewer-overlay').classList.add('hidden');
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            syncFormWithState();
+            renderControls();
+            renderCard('card-canvas');
+        }
+
+        function syncFormWithState() {
+            document.getElementById('input-host').value = state.host;
+            document.getElementById('input-guest').value = state.guest;
+            document.getElementById('input-day').value = state.day;
+            document.getElementById('input-month').value = state.month;
+            document.getElementById('input-year').value = state.year;
+            document.getElementById('input-hour').value = state.hour;
+            document.getElementById('input-weekday').value = state.weekday;
+            document.getElementById('input-month-name').value = state.monthName;
+            document.getElementById('input-location').value = state.location;
+            document.getElementById('input-address').value = state.address;
+            document.getElementById('input-phone').value = state.phone;
+            document.getElementById('input-message').value = state.message;
+            document.getElementById('music-selector').value = state.musicTrack;
+        }
+
+        function checkIncomingInviteLink() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#invite=')) {
+                try {
+                    const encoded = hash.replace('#invite=', '');
+                    const jsonStr = decodeURIComponent(atob(encoded));
+                    const data = JSON.parse(jsonStr);
+                    state.currentTemplate = data.t || 'disco-navy';
+                    state.motionEffect = data.m || 'sparkles';
+                    state.openingEffect = data.o || 'curtain';
+                    state.musicTrack = data.s || 'co-hen-voi-thanh-xuan';
+                    state.photoPosition = data.p || 'object-center';
+                    state.host = data.h || state.host;
+                    state.guest = data.g || state.guest;
+                    state.day = data.d || state.day;
+                    state.month = data.mo || state.month;
+                    state.year = data.y || state.year;
+                    state.hour = data.hr || state.hour;
+                    state.weekday = data.wd || state.weekday;
+                    state.monthName = data.mn || state.monthName;
+                    state.location = data.l || state.location;
+                    state.address = data.ad || state.address;
+                    state.phone = data.ph || '';
+                    state.message = data.ms || state.message;
+                    if (data.tr) state.transforms = data.tr;
+                    state.photoUrl = data.img || DEFAULT_PHOTO;
+                    state.childPhotoUrl = data.cimg || DEFAULT_CHILD_PHOTO;
+
+                    activateGuestViewer();
+                    return true;
+                } catch (err) {
+                    console.error('Lỗi giải mã link thiệp:', err);
+                }
+            }
+            return false;
+        }
+
+        // Xuất thiệp thành hình ảnh PNG bằng html2canvas
+        async function downloadCard(targetId = 'card-canvas') {
+            const btn = document.getElementById('btn-download');
+            const originalHTML = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang xuất ảnh...</span>`;
+                lucide.createIcons();
+            }
+
+            try {
+                const container = document.getElementById(targetId);
+                const cardElement = targetId === 'guest-card-mount' ? container.firstElementChild : container;
+                const canvas = await html2canvas(cardElement, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: null
+                });
+
+                const link = document.createElement('a');
+                const safeName = state.host.trim().replace(/\s+/g, '_') || 'Thiep_Ky_Yeu';
+                link.download = `Hye_VietThiep_${safeName}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showToast('Tải ảnh thiệp thành công!');
+            } catch (error) {
+                console.error(error);
+                showToast('Có lỗi khi tạo ảnh, vui lòng thử lại!', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        // Sao chép nội dung thiệp kèm link mời
+        function copyInviteText() {
+            const shareUrl = encodeStateToUrl();
+            const text = `🎓 THIỆP MỜI LỄ TỐT NGHIỆP - ${state.host.toUpperCase()} 🎓\n` +
+                         `Trân trọng kính mời: ${state.guest}\n\n` +
+                         `💌 "${state.message}"\n\n` +
+                         `⏰ Thời gian: ${state.hour} • Ngày ${state.day}/${state.month}/${state.year}\n` +
+                         `📍 Địa điểm: ${state.location} (${state.address})\n` +
+                         `✨ Xem thiệp động & nghe nhạc tại đây: ${shareUrl}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Đã sao chép lời mời kèm link thiệp động!');
+        }
+
+        // Khôi phục dữ liệu mẫu
+        function resetDefaultData() {
+            state.currentTemplate = 'disco-navy';
+            state.motionEffect = 'sparkles';
+            state.openingEffect = 'curtain';
+            state.musicTrack = 'co-hen-voi-thanh-xuan';
+            state.photoUrl = DEFAULT_PHOTO;
+            state.childPhotoUrl = DEFAULT_CHILD_PHOTO;
+            state.photoPosition = 'object-center';
+            state.host = 'Nhật Tảo';
+            state.guest = 'Bạn & Người thương';
+            state.day = '07';
+            state.month = '11';
+            state.year = '2026';
+            state.hour = '12:30 PM';
+            state.weekday = 'SATURDAY';
+            state.monthName = 'NOVEMBER';
+            state.location = 'Capella Parkview';
+            state.address = '3 Đ. Đặng Văn Sâm, Đức Nhuận, HCM';
+            state.phone = '0967116529';
+            state.message = 'Sự có mặt của Gia đình và bạn bè chính là món quà và nguồn động lực tuyệt vời nhất dành cho em/mình trong cột mốc đáng nhớ này. Rất mong được gặp mọi người!';
+            state.transforms = {
+                title: { x: 0, y: 0, s: 1 },
+                details: { x: 0, y: 0, s: 1 },
+                photo: { x: 0, y: 0, s: 1 },
+                childPhoto: { x: 0, y: 0, s: 1 }
+            };
+            
+            syncFormWithState();
+            selectActiveLayer('photo');
+            renderControls();
+            renderCard('card-canvas');
+            showToast('Đã khôi phục nội dung mặc định!');
+        }
+
+        // Khởi chạy ban đầu
+        window.addEventListener('DOMContentLoaded', () => {
+            const isGuest = checkIncomingInviteLink();
+            if (!isGuest) {
+                renderControls();
+                renderCard('card-canvas');
+            }
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
